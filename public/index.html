@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Onlayn Party Game</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #1a1a2e;
+        color: white;
+        text-align: center;
+        padding: 20px;
+      }
+      .card {
+        background: #16213e;
+        padding: 20px;
+        border-radius: 15px;
+        max-width: 400px;
+        margin: 0 auto;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      }
+      input {
+        padding: 12px;
+        margin: 10px;
+        border-radius: 8px;
+        border: none;
+        width: 80%;
+        font-size: 16px;
+      }
+      button {
+        padding: 12px 25px;
+        background: #e94560;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 18px;
+        transition: 0.3s;
+      }
+      button:hover {
+        background: #ff4d6d;
+        transform: scale(1.05);
+      }
+      .player-list {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .player-list li {
+        background: #0f3460;
+        margin: 5px;
+        padding: 10px 15px;
+        border-radius: 20px;
+        border: 1px solid #e94560;
+      }
+
+      /* O'yin maydoni dizayni */
+      #clickBtn {
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        background: radial-gradient(#27ae60, #1e8449);
+        border: 5px solid white;
+        font-weight: bold;
+        font-size: 22px;
+        box-shadow: 0 0 20px rgba(39, 174, 96, 0.6);
+        margin-top: 20px;
+      }
+      #clickBtn:active {
+        transform: scale(0.9);
+        background: #1e8449;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="lobby" class="card">
+      <h1>🎮 Mini-Game</h1>
+      <input type="text" id="nameInput" placeholder="Ismingiz" />
+      <input type="text" id="roomInput" placeholder="Xona kodi" />
+      <br />
+      <button onclick="join()">Xonaga kirish</button>
+    </div>
+
+    <div id="gameRoom" style="display: none" class="card">
+      <h2>Xona: <span id="roomDisplay" style="color: #e94560"></span></h2>
+      <div class="player-list-container">
+        <h4>O'yinchilar:</h4>
+        <ul id="playerList" class="player-list"></ul>
+      </div>
+
+      <button id="startBtn" onclick="startGame()">O'yinni boshlash!</button>
+
+      <div
+        id="gameArea"
+        style="
+          display: none;
+          border-top: 2px solid #555;
+          margin-top: 20px;
+          padding-top: 20px;
+        "
+      >
+        <h2 id="gameTitle">TEZROQ BOSING!</h2>
+        <p style="font-size: 24px">
+          Ochkolar: <span id="scoreDisplay" style="color: #27ae60">0</span>
+        </p>
+        <button id="clickBtn">BOSING!</button>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+      let myScore = 0;
+
+      function join() {
+        const playerName = document.getElementById("nameInput").value;
+        const roomId = document.getElementById("roomInput").value;
+        if (playerName && roomId) {
+          socket.emit("joinRoom", { roomId, playerName });
+          document.getElementById("lobby").style.display = "none";
+          document.getElementById("gameRoom").style.display = "block";
+          document.getElementById("roomDisplay").innerText = roomId;
+        } else {
+          alert("Ism va xona kodini kiriting!");
+        }
+      }
+
+      function startGame() {
+        const roomId = document.getElementById("roomDisplay").innerText;
+        socket.emit("requestStart", { roomId });
+      }
+
+      socket.on("updatePlayers", (players) => {
+        const list = document.getElementById("playerList");
+        list.innerHTML = players.map((p) => `<li>🎮 ${p.name}</li>`).join("");
+      });
+
+      socket.on("gameStarted", () => {
+        document.getElementById("startBtn").style.display = "none";
+        document.getElementById("gameArea").style.display = "block";
+
+        myScore = 0;
+        document.getElementById("scoreDisplay").innerText = myScore;
+
+        // Tugmani bosish logikasi
+        document.getElementById("clickBtn").onclick = () => {
+          myScore++;
+          document.getElementById("scoreDisplay").innerText = myScore;
+        };
+      });
+    </script>
+  </body>
+</html>
